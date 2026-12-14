@@ -185,6 +185,7 @@ class Memox : Form
         folder=directory;
         Directory.CreateDirectory(folder);
         Text="memox";
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         AutoScaleDimensions=new SizeF(96,96);
         AutoScaleMode=AutoScaleMode.Dpi;
         Font=new Font("Yu Gothic UI",10);
@@ -444,6 +445,7 @@ class Memox : Form
         }
     }
 }
+
 
 
 

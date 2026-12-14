@@ -100,6 +100,32 @@ class MemoEditor : RichTextBox
     }
 }
 
+class ImeTracker : NativeWindow
+{
+    readonly Control control;
+    readonly Action ended;
+    public bool Composing { get; private set; }
+
+    public ImeTracker(Control control, Action ended)
+    {
+        this.control=control;
+        this.ended=ended;
+        control.HandleCreated += delegate { AssignHandle(control.Handle); };
+        control.HandleDestroyed += delegate { Composing=false; ReleaseHandle(); };
+        if(control.IsHandleCreated) AssignHandle(control.Handle);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if(m.Msg==0x010D) Composing=true; // WM_IME_STARTCOMPOSITION
+        base.WndProc(ref m);
+        if(m.Msg==0x010E) { // WM_IME_ENDCOMPOSITION
+            Composing=false;
+            if(!control.IsDisposed && control.IsHandleCreated) control.BeginInvoke(ended);
+        }
+    }
+}
+
 class Note
 {
     public string FileName, Title = "", Body = "";
@@ -157,6 +183,7 @@ class Memox : Form
     readonly MemoEditor edit = new MemoEditor();
     readonly Label status = new Label(), empty = new Label(), hint = new Label();
     readonly Timer timer = new Timer { Interval = 750 };
+    readonly ImeTracker titleIme, editIme;
     readonly string folder;
     Note current;
     bool busy, dirty;
@@ -270,10 +297,12 @@ class Memox : Form
         hint.BringToFront();
         title.TextChanged+=Changed;
         edit.TextChanged+=Changed;
+        titleIme=new ImeTracker(title, CompositionEnded);
+        editIme=new ImeTracker(edit, CompositionEnded);
         title.KeyDown+=delegate(object s,KeyEventArgs e) {
             if(e.KeyCode==Keys.Enter) { e.SuppressKeyPress=true; edit.Focus(); }
         };
-        timer.Tick+=delegate { SaveCurrent(); };
+        timer.Tick+=delegate { AutoSave(); };
         FormClosing+=delegate(object s,FormClosingEventArgs e) { e.Cancel=!SaveCurrent(); };
         Shown+=delegate {
             Cue(search,"メモを検索   Ctrl+F");
@@ -333,6 +362,23 @@ class Memox : Form
         timer.Stop();
         timer.Start();
         status.Text="編集中";
+    }
+
+    void CompositionEnded()
+    {
+        if(dirty && !titleIme.Composing && !editIme.Composing) {
+            timer.Stop();
+            timer.Start();
+        }
+    }
+
+    void AutoSave()
+    {
+        if(titleIme.Composing || editIme.Composing) {
+            timer.Stop();
+            return;
+        }
+        SaveCurrent();
     }
 
     bool SaveCurrent()

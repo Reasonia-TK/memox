@@ -65,6 +65,18 @@ class Tests {
                 System.Threading.Thread.Sleep(850);
                 Application.DoEvents();
                 Check(Directory.GetFiles(folder,"*.memo").Length==3,"image-only autosave");
+                foreach(var control in new Control[] { editor, (TextBox)typeof(Memox).GetField("title",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(form) }) {
+                    control.Text="変換中";
+                    SendMessage(control.Handle,0x010D,IntPtr.Zero,IntPtr.Zero);
+                    Call(form,"AutoSave");
+                    var dirty=typeof(Memox).GetField("dirty",BindingFlags.NonPublic|BindingFlags.Instance);
+                    Check((bool)dirty.GetValue(form),"autosave deferred during composition");
+                    SendMessage(control.Handle,0x010E,IntPtr.Zero,IntPtr.Zero);
+                    Application.DoEvents();
+                    System.Threading.Thread.Sleep(850);
+                    Application.DoEvents();
+                    Check(!(bool)dirty.GetValue(form),"autosave resumed after composition");
+                }
                 form.Close();
             }
             Check(Directory.GetFiles(folder,"*.memo").Length==3,"file count");
@@ -73,5 +85,6 @@ class Tests {
         finally { if(Directory.Exists(folder)) Directory.Delete(folder,true); }
     }
 }
+
 
 

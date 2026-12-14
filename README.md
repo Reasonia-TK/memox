@@ -1,5 +1,25 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+﻿<img src="assets/icon.svg" width="64" height="64" alt="">
 
 # memox
 
-Created in [T3 Code](https://t3.codes).
+Windows 10 / 11 向けのローカルメモアプリ。Windows 標準の .NET Framework と RichEdit を使います。インストール不要で、memox.exe をダブルクリックすると起動します。
+
+## 使い方
+
+- 本文からすぐに書き始められます。タイトルを省略すると、一覧には本文の先頭行が表示されます。
+- 「画像を挿入」または Ctrl+I で画像を選択します。スクリーンショットや画像ファイルは Ctrl+V でも貼り付けられます。画像は長辺最大 1,920 px の静止画として本文に保存され、元ファイルを移動しても表示できます。
+- 本文の http://、https:// で始まる URL をクリックすると既定のブラウザで開きます。URL の前後に空白または改行を入れると区切りが明確になります。
+- Ctrl+N で新規作成、Ctrl+F でタイトルと本文を検索します。検索欄で Enter を押すと先頭の結果を開き、Esc で絞り込みを解除します。
+- 入力が止まって約 0.75 秒後、メモの切り替え時、終了時に保存します。Ctrl+S でも保存できます。
+
+## 保存場所
+
+エクスプローラーのアドレス欄に「%LOCALAPPDATA%\memox\notes」を入力します。メモごとに 1 個の .memo ファイルを作成します。バックアップはアプリを閉じてフォルダごとコピーしてください。削除したメモはごみ箱に入りません。暗号化とクラウド同期はありません。
+
+## ビルドとテスト
+
+64 ビット版 Windows の PowerShell でプロジェクト直下から実行します。テストでは一時フォルダとテスト用ウィンドウを使い、ブラウザの起動処理を差し替えて URL を確認します。
+
+~~~powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
+~~~
